@@ -1,8 +1,11 @@
 package com.example.archat.service;
 
+import com.example.archat.config.GenAIConfig;
 import com.example.archat.model.Chat;
 import com.example.archat.model.repository.ChatRepository;
 import com.example.archat.model.repository.InMemoryChatRepository;
+import com.google.genai.Client;
+import com.google.genai.types.GenerateContentResponse;
 
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -55,7 +58,17 @@ public class ChatService {
     }
 
     private String useAI(Chat chat) {
-        return "%s라고 하셨네요.".formatted(chat.message());
+        try (Client client = GenAIConfig.getClient()) {
+            GenerateContentResponse response = client.models.generateContent(
+                    chat.model(),
+                    chat.message(),
+                    GenAIConfig.getGenerateContentConfig());
+            return response.text();
+        } catch (Exception e) {
+            return "문제가 생겼어요 : %s".formatted(e.getMessage());
+        }
+//        return
+//                "%s라고 하셨네요.".formatted(chat.message());
     }
 
     public List<Chat> readHistory(String userId) {
